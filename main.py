@@ -23,6 +23,7 @@ async def download_video(request: DownloadRequest):
     ydl_opts = {
         'format': 'best',
         'noplaylist': True,
+        'extractor_args': {'youtube': {'player_client': ['android', 'web']}},
     }
     
     try:
