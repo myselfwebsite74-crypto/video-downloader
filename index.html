@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Video Downloader</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: #1e293b;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 10px;
+            color: #38bdf8;
+        }
+
+        p {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #fff;
+            border-radius: 8px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        input[type="text"]:focus {
+            border-color: #38bdf8;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #0ea5e9;
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        .download-btn-link {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 10px 20px;
+            background: #22c55e;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Video Downloader</h2>
+        <p>Yahan apni video ka link paste karein</p>
+        
+        <div class="input-group">
+            <input type="text" id="videoUrl" placeholder="https://www.instagram.com/...">
+            <button onclick="downloadVideo()">Get Link</button>
+        </div>
+
+        <div id="status"></div>
+    </div>
+
+    <script>
+        async function downloadVideo() {
+            const urlInput = document.getElementById('videoUrl').value;
+            const statusDiv = document.getElementById('status');
+
+            if (!urlInput) {
+                statusDiv.style.color = '#ef4444';
+                statusDiv.innerText = 'Pehle koi link toh paste karein!';
+                return;
+            }
+
+            statusDiv.style.color = '#38bdf8';
+            statusDiv.innerText = 'Link fetch ho raha hai, intezaar karein...';
+
+            try {
+                // Agar aap live test kar rahe hain toh ngrok link dein, warna localhost
+                const response = await fetch('http://127.0.0.1:8000/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ url: urlInput })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    statusDiv.style.color = '#22c55e';
+                    // User ko download link show kar dein taaki woh apne phone/PC me download kar sake
+                    statusDiv.innerHTML = `
+                        <p style="color: #22c55e; margin-top: 10px;">Video tayar hai!</p>
+                        <a href="${data.download_url}" class="download-btn-link" target="_blank" download="${data.filename}">Click Here to Save Video</a>
+                    `;
+                } else {
+                    statusDiv.style.color = '#ef4444';
+                    statusDiv.innerText = 'Error: ' + (data.detail || 'Kuch masla ho gaya hai.');
+                }
+            } catch (error) {
+                statusDiv.style.color = '#ef4444';
+                statusDiv.innerText = 'Server se connect nahi ho saka!';
+                console.error(error);
+            }
+        }
+    </script>
+
+</body>
+</html>

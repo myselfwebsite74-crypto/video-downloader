@@ -1,25 +1,24 @@
-from fastapi import FastAPI, HTTPException, Body
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import HttpUrl, BaseModel
+from pydantic import BaseModel
 import yt_dlp
 
 app = FastAPI()
 
-# Enable CORS for Jotform and testing
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
-    allow_methods=["POST"],
+    allow_credentials=True,
+    allow_methods=["*"],
     allow_headers=["*"],
 )
 
 class DownloadRequest(BaseModel):
-    url: HttpUrl
-    quality: str = "best"
+    url: str
 
 @app.post("/download")
 async def download_video(request: DownloadRequest):
-    url = str(request.url)
+    url = request.url
     
     ydl_opts = {
         'format': 'best',
@@ -28,24 +27,24 @@ async def download_video(request: DownloadRequest):
     
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            # Extract video info securely without downloading on server
-            info = yt_dlp.YoutubeDL({'extract_flat': False, 'noplaylist': True}).extract_info(url, download=False)
+            info = ydl.extract_info(url, download=False)
+            
+            if not info:
+                raise HTTPException(status_code=400, detail="Video ki details nahi mil sakin.")
+
+            # Direct video stream URL nikal kar frontend ko bhejna
+            video_stream_url = info.get('url')
+            video_title = info.get('title', 'video').replace('/', '_')
             
             return {
                 "success": True,
-                "message": "Video processed successfully",
-                "download_url": info.get('url'),
-                "filename": f"{info.get('title', 'video')}.mp4",
-                "format": info.get('ext', 'mp4')
+                "download_url": video_stream_url,
+                "filename": f"{video_title}.mp4"
             }
             
     except Exception as e:
-        return {
-            "success": False,
-            "message": "Unable to process this video",
-            "error": str(e)
-        }
+        raise HTTPException(status_code=500, detail=str(e))
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
