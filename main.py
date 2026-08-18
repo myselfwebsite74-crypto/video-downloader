@@ -33,7 +33,6 @@ async def download_video(request: DownloadRequest):
             if not info:
                 raise HTTPException(status_code=400, detail="Video ki details nahi mil sakin.")
 
-            # Direct video stream URL nikal kar frontend ko bhejna
             video_stream_url = info.get('url')
             video_title = info.get('title', 'video').replace('/', '_')
             
